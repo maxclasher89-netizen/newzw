@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#080808">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Fuel Tracker — AI Food Logger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080808;--bg1:#0d0d0d;--bg2:#111111;--bg3:#181818;
+  --border:#1e1e1e;--border2:#252525;--text:#e8e8e8;--muted:#555;--dim:#333;
+  --gold:#e8c547;--gold-dim:#1e1a06;--blue:#60b8f0;--green:#78d080;
+  --orange:#f09060;--red:#f07070;--purple:#a070d0;
+  --fh:'Syne',sans-serif;--fm:'JetBrains Mono',monospace;
+  --r:14px;--rs:8px;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--fh);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:4px}
+#app{display:grid;grid-template-columns:240px 1fr;grid-template-rows:58px 1fr;min-height:100vh}
+/* Topbar */
+#topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:#060606;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+.logo{display:flex;align-items:baseline;gap:10px}
+.logo-word{font-family:var(--fh);font-weight:800;font-size:18px;color:var(--text);letter-spacing:-0.5px}
+.logo-dot{font-size:22px;color:var(--gold);line-height:1}
+.logo-tag{font-family:var(--fm);font-size:9px;color:var(--muted);letter-spacing:2px;border:1px solid var(--border2);border-radius:4px;padding:2px 6px}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.date-badge{font-family:var(--fm);font-size:10px;color:var(--muted);letter-spacing:1px}
+.btn-goals{font-family:var(--fm);font-size:10px;letter-spacing:1px;color:var(--muted);background:var(--bg2);border:1px solid var(--border);border-radius:var(--rs);padding:6px 14px;cursor:pointer;transition:all .2s}
+.btn-goals:hover{color:var(--gold);border-color:var(--gold)}
+/* Sidebar */
+#sidebar{border-right:1px solid var(--border);padding:20px 0;display:flex;flex-direction:column;gap:2px;background:#060606;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 22px;cursor:pointer;font-family:var(--fm);font-size:11px;letter-spacing:1.5px;color:var(--dim);border-left:2px solid transparent;transition:all .2s;background:none;border-top:none;border-right:none;border-bottom:none;width:100%;text-align:left}
+.nav-item:hover{color:var(--muted);background:var(--bg1)}
+.nav-item.active{color:var(--gold);border-left-color:var(--gold);background:linear-gradient(90deg,#1e1a0618 0%,transparent 100%)}
+.nav-icon{font-size:15px;width:20px;text-align:center}
+.nav-section{font-family:var(--fm);font-size:8px;letter-spacing:3px;color:#2a2a2a;padding:14px 22px 6px}
+.sidebar-summary{margin-top:auto;padding:18px 18px 0;border-top:1px solid var(--border)}
+.sidebar-cal{display:flex;align-items:baseline;gap:6px;margin-bottom:12px}
+.sidebar-cal-num{font-family:var(--fm);font-size:22px;font-weight:700;color:var(--gold);line-height:1}
+.sidebar-cal-label{font-family:var(--fm);font-size:9px;color:var(--muted);letter-spacing:2px}
+.mini-bar-row{margin-bottom:7px}
+.mini-bar-label{display:flex;justify-content:space-between;font-family:var(--fm);font-size:9px;color:var(--muted);margin-bottom:3px}
+.mini-bar-track{height:3px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.mini-bar-fill{height:100%;border-radius:2px;transition:width .6s cubic-bezier(.34,1.56,.64,1)}
+/* Main */
+#main{overflow-y:auto;padding:28px 32px;max-width:860px}
+.tab-panel{display:none}
+.tab-panel.active{display:block;animation:fadeSlide .25s ease}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.section-title{font-family:var(--fm);font-size:9px;letter-spacing:3px;color:var(--dim);margin-bottom:12px;text-transform:uppercase}
+/* Dashboard */
+.dash-grid{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:start;margin-bottom:28px}
+.ring-block{position:relative;width:150px;height:150px;flex-shrink:0}
+.ring-block svg{display:block}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.ring-num{font-family:var(--fm);font-size:26px;font-weight:700;color:var(--text);line-height:1}
+.ring-label{font-family:var(--fm);font-size:8px;color:var(--muted);letter-spacing:2px}
+.ring-remain{font-family:var(--fm);font-size:10px;letter-spacing:1px;margin-top:2px}
+.macro-grid{display:flex;flex-direction:column;gap:11px;padding-top:4px}
+.macro-bar-labels{display:flex;justify-content:space-between;font-family:var(--fm);font-size:10px;color:var(--muted);margin-bottom:5px}
+.macro-bar-track{height:5px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.macro-bar-fill{height:100%;border-radius:3px;transition:width .6s cubic-bezier(.34,1.56,.64,1)}
+/* Stat cards */
+.stat-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:28px}
+.stat-card{background:var(--bg1);border:1px solid var(--border);border-radius:var(--r);padding:16px;text-align:center}
+.stat-val{font-family:var(--fm);font-size:20px;font-weight:700;line-height:1;margin-bottom:4px}
+.stat-label{font-family:var(--fm);font-size:9px;color:var(--muted);letter-spacing:2px}
+/* Water */
+.water-section{background:var(--bg1);border:1px solid var(--border);border-radius:var(--r);padding:16px 20px;margin-bottom:28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.water-label{font-family:var(--fm);font-size:10px;letter-spacing:2px;color:var(--muted);white-space:nowrap}
+.water-drops{display:flex;gap:5px;flex-wrap:wrap;flex:1}
+.water-drop{width:30px;height:30px;border-radius:8px;border:none;background:var(--bg3);cursor:pointer;font-size:15px;transition:all .15s;display:flex;align-items:center;justify-content:center;color:#2a2a2a}
+.water-drop.filled{background:#163050;color:var(--blue)}
+.water-drop:hover{transform:scale(1.1)}
+.water-count{font-family:var(--fm);font-size:11px;color:var(--blue);white-space:nowrap}
+/* Meal slots */
+.meal-slots{display:flex;flex-direction:column;gap:22px}
+.meal-slot-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.meal-slot-title{display:flex;align-items:center;gap:8px;font-family:var(--fm);font-size:10px;letter-spacing:2px;color:var(--muted)}
+.meal-slot-cals{font-family:var(--fm);font-size:10px;color:var(--dim)}
+.btn-add-meal{font-family:var(--fm);font-size:10px;letter-spacing:1px;padding:5px 13px;background:var(--bg2);border:1px solid var(--border2);border-radius:20px;color:var(--muted);cursor:pointer;transition:all .2s;margin-left:10px}
+.btn-add-meal:hover{color:var(--gold);border-color:#e8c54760}
+.meal-empty{padding:12px 16px;background:var(--bg1);border:1px dashed #1c1c1c;border-radius:var(--rs);font-family:var(--fm);font-size:10px;color:#2a2a2a;letter-spacing:1px}
+/* Meal card */
+.meal-card{background:var(--bg1);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:8px;transition:border-color .2s}
+.meal-card:hover{border-color:var(--border2)}
+.meal-card-header{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer}
+.meal-thumb{width:50px;height:50px;border-radius:10px;object-fit:cover;flex-shrink:0}
+.meal-thumb-ph{width:50px;height:50px;border-radius:10px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.meal-info{flex:1;min-width:0}
+.meal-name{font-family:var(--fh);font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
+.meal-meta{font-family:var(--fm);font-size:10px;color:var(--muted)}
+.meal-kcal{text-align:right;flex-shrink:0;margin-right:8px}
+.meal-kcal-num{font-family:var(--fm);font-size:18px;font-weight:700;color:var(--gold);line-height:1}
+.meal-kcal-label{font-family:var(--fm);font-size:8px;color:var(--dim);letter-spacing:2px}
+.meal-chevron{color:var(--border2);font-size:10px;transition:transform .2s}
+.meal-chevron.open{transform:rotate(180deg)}
+.meal-card-body{border-top:1px solid #141414;padding:14px;display:none}
+.meal-card-body.open{display:block;animation:fadeSlide .2s ease}
+.macro-badges{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:11px}
+.macro-badge{background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:10px 6px;text-align:center}
+.macro-badge-val{font-family:var(--fm);font-size:14px;font-weight:700;line-height:1;margin-bottom:3px}
+.macro-badge-label{font-family:var(--fm);font-size:8px;color:var(--muted);letter-spacing:1px}
+.meal-extras{font-family:var(--fm);font-size:10px;color:var(--dim);margin-bottom:9px}
+.meal-notes{font-size:11px;color:var(--muted);font-style:italic;line-height:1.5;margin-bottom:11px}
+.meal-actions{display:flex;gap:8px}
+.btn-meal-action{flex:1;padding:8px 0;border-radius:var(--rs);font-family:var(--fm);font-size:10px;letter-spacing:1px;cursor:pointer;transition:all .2s}
+.btn-edit{background:var(--bg3);border:1px solid var(--border2);color:var(--muted)}
+.btn-edit:hover{color:var(--text)}
+.btn-delete{background:#140808;border:1px solid #2a1212;color:var(--red)}
+.btn-delete:hover{background:#200a0a}
+/* Snap tab */
+.snap-layout{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.slot-pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.slot-pill{padding:6px 16px;border-radius:20px;border:1px solid var(--border);background:var(--bg1);color:var(--muted);font-family:var(--fm);font-size:10px;letter-spacing:1px;cursor:pointer;transition:all .2s}
+.slot-pill.active{border-color:var(--gold);background:var(--gold-dim);color:var(--gold)}
+.slot-pill:hover:not(.active){border-color:var(--border2);color:var(--text)}
+.drop-zone{border:2px dashed var(--border2);border-radius:var(--r);min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;position:relative;transition:all .2s;background:var(--bg1)}
+.drop-zone:hover,.drop-zone.drag-over{border-color:#e8c54780;background:#e8c5470a}
+.drop-zone img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.drop-icon{font-size:34px;margin-bottom:12px}
+.drop-text{font-family:var(--fm);font-size:11px;letter-spacing:2px;color:var(--muted);text-align:center;line-height:2}
+.drop-sub{font-family:var(--fm);font-size:9px;color:var(--dim);margin-top:4px}
+.drop-remove{position:absolute;top:10px;right:10px;z-index:2;background:#000a;border:1px solid var(--border2);border-radius:20px;color:var(--text);font-family:var(--fm);font-size:10px;padding:4px 12px;cursor:pointer}
+.snap-right{display:flex;flex-direction:column;gap:11px}
+.btn-analyze{width:100%;padding:15px;background:var(--gold);border:none;border-radius:var(--r);color:#000;font-family:var(--fm);font-size:12px;font-weight:700;letter-spacing:2px;cursor:pointer;transition:all .2s}
+.btn-analyze:hover{background:#f0d060;transform:translateY(-1px);box-shadow:0 4px 20px #e8c54740}
+.btn-analyze:disabled{background:var(--bg3);color:var(--dim);cursor:not-allowed;transform:none;box-shadow:none}
+.btn-manual{width:100%;padding:13px;background:none;border:1px solid var(--border2);border-radius:var(--r);color:var(--muted);font-family:var(--fm);font-size:11px;letter-spacing:2px;cursor:pointer;transition:all .2s}
+.btn-manual:hover{border-color:var(--muted);color:var(--text)}
+.analyzing-block{padding:20px;background:var(--bg1);border:1px solid var(--border);border-radius:var(--r);text-align:center;display:none}
+.analyzing-block.visible{display:block;animation:fadeSlide .3s ease}
+.analyzing-text{font-family:var(--fm);font-size:10px;letter-spacing:2px;color:var(--muted);margin-bottom:16px;line-height:2}
+.dots{display:flex;justify-content:center;gap:8px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--gold);animation:dotPulse 1.2s ease-in-out infinite}
+.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+@keyframes dotPulse{0%,100%{opacity:.2;transform:scale(.7)}50%{opacity:1;transform:scale(1.2)}}
+.snap-tips{background:var(--bg1);border:1px solid var(--border);border-radius:var(--r);padding:18px}
+.snap-tips-title{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--dim);margin-bottom:12px}
+.snap-tip{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;font-family:var(--fm);font-size:10px;color:var(--muted);line-height:1.6}
+.snap-tip-icon{color:var(--gold);flex-shrink:0}
+.error-block{padding:12px 16px;background:#160808;border:1px solid #2a1010;border-radius:var(--rs);font-family:var(--fm);font-size:10px;color:var(--red);letter-spacing:1px;line-height:1.6;display:none}
+.error-block.visible{display:block}
+/* History */
+.history-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:24px}
+.history-card{background:var(--bg1);border:1px solid var(--border);border-radius:var(--r);padding:18px}
+.history-card-title{font-family:var(--fm);font-size:9px;letter-spacing:3px;color:var(--dim);margin-bottom:14px}
+.bar-chart{display:flex;align-items:flex-end;gap:8px;height:110px;margin-bottom:8px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}
+.bar-val{font-family:var(--fm);font-size:7px;color:var(--muted);min-height:11px}
+.bar-wrap{flex:1;display:flex;align-items:flex-end;width:100%}
+.bar-fill{width:100%;border-radius:4px 4px 0 0;transition:height .5s cubic-bezier(.34,1.56,.64,1);min-height:2px}
+.bar-day{font-family:var(--fm);font-size:9px}
+.chart-legend{font-family:var(--fm);font-size:8px;color:#2a2a2a;margin-top:6px}
+.avg-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.avg-card{background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:12px;text-align:center}
+.avg-val{font-family:var(--fm);font-size:18px;font-weight:700;line-height:1;margin-bottom:3px}
+.avg-label{font-family:var(--fm);font-size:8px;color:var(--muted);letter-spacing:2px}
+.day-rows{display:flex;flex-direction:column;gap:7px}
+.day-row{background:var(--bg1);border:1px solid var(--border);border-radius:var(--rs);padding:13px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.day-row-date{font-family:var(--fm);font-size:11px;color:var(--muted)}
+.day-row-macros{display:flex;gap:14px}
+.day-row-macro{font-family:var(--fm);font-size:10px}
+.day-row-cal{font-family:var(--fm);font-size:14px;font-weight:700;color:var(--gold)}
+/* Modals */
+.overlay{position:fixed;inset:0;background:#000b;z-index:200;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.overlay.open{opacity:1;pointer-events:all}
+.sheet{background:#111;border-radius:24px 24px 0 0;width:100%;max-width:560px;padding:26px;max-height:85vh;overflow-y:auto;transform:translateY(40px);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.overlay.open .sheet{transform:translateY(0)}
+.sheet-title{font-family:var(--fm);font-size:11px;letter-spacing:3px;color:var(--gold);margin-bottom:20px}
+.sheet-handle{width:40px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 18px}
+.field-group{margin-bottom:13px}
+.field-label{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:5px}
+.field-input{width:100%;background:#181818;border:1px solid var(--border2);border-radius:var(--rs);padding:10px 13px;color:var(--text);font-family:var(--fh);font-size:14px;outline:none;transition:border-color .2s}
+.field-input:focus{border-color:#e8c54760}
+.field-input[type=number]{font-family:var(--fm)}
+.field-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet-buttons{display:flex;gap:10px;margin-top:18px}
+.btn-cancel{flex:1;padding:12px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--rs);color:var(--muted);font-family:var(--fm);font-size:11px;letter-spacing:1px;cursor:pointer;transition:all .2s}
+.btn-confirm{flex:2;padding:12px;background:var(--gold);border:none;border-radius:var(--rs);color:#000;font-family:var(--fm);font-size:11px;font-weight:700;letter-spacing:2px;cursor:pointer;transition:all .2s}
+.btn-confirm:hover{background:#f0d060}
+.goal-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.goal-row:last-child{border-bottom:none}
+.goal-row-label{flex:1;font-family:var(--fh);font-size:13px;color:var(--muted)}
+.goal-row-unit{font-family:var(--fm);font-size:10px;color:var(--dim)}
+.goal-input{width:88px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--rs);padding:7px 11px;color:var(--gold);font-family:var(--fm);font-size:15px;font-weight:700;text-align:right;outline:none}
+/* API banner */
+.api-banner{background:#1a1000;border:1px solid #e8c54740;border-radius:var(--rs);padding:12px 16px;font-family:var(--fm);font-size:10px;color:var(--gold);letter-spacing:1px;line-height:1.8;margin-bottom:18px;display:none}
+.api-banner.visible{display:block}
+/* Page title */
+.page-head{margin-bottom:22px}
+.page-head h1{font-family:var(--fh);font-size:28px;font-weight:800;color:var(--text);margin-bottom:5px}
+.page-head p{font-family:var(--fm);font-size:11px;color:var(--muted);letter-spacing:1px}
+/* Mobile */
+@media(max-width:768px){
+  #app{grid-template-columns:1fr;grid-template-rows:56px 1fr 60px}
+  #topbar{grid-column:1;padding:0 16px}
+  #sidebar{display:none}
+  #main{padding:18px 14px;grid-row:2;max-width:100%}
+  .dash-grid{grid-template-columns:1fr;gap:18px}
+  .ring-block{margin:0 auto}
+  .stat-cards{grid-template-columns:repeat(2,1fr)}
+  .snap-layout{grid-template-columns:1fr}
+  .history-grid{grid-template-columns:1fr}
+  .macro-badges{grid-template-columns:repeat(2,1fr)}
+  #mobile-nav{display:flex}
+  .logo-tag{display:none}
+  .topbar-right .date-badge{display:none}
+}
+@media(min-width:769px){#mobile-nav{display:none}}
+#mobile-nav{position:fixed;bottom:0;left:0;right:0;background:#060606;border-top:1px solid var(--border);z-index:100;height:60px;display:none}
+.mob-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;background:none;border:none;color:var(--dim);font-family:var(--fm);font-size:7px;letter-spacing:1px;transition:color .2s}
+.mob-nav-item.active{color:var(--gold)}
+.mob-nav-icon{font-size:20px}
+</style>
+</head>
+<body>
+<div id="app">
+<header id="topbar">
+  <div class="logo">
+    <span class="logo-dot">◆</span>
+    <span class="logo-word">FUEL</span>
+    <span class="logo-tag">AI TRACKER</span>
+  </div>
+  <div class="topbar-right">
+    <span class="date-badge" id="topbar-date"></span>
+    <button class="btn-goals" onclick="openGoals()">⚙ GOALS</button>
+  </div>
+</header>
+<nav id="sidebar">
+  <div class="nav-section">NAVIGATE</div>
+  <button class="nav-item active" onclick="switchTab('today')" id="nav-today"><span class="nav-icon">📋</span>TODAY</button>
+  <button class="nav-item" onclick="switchTab('snap')" id="nav-snap"><span class="nav-icon">📸</span>SNAP FOOD</button>
+  <button class="nav-item" onclick="switchTab('history')" id="nav-history"><span class="nav-icon">📊</span>HISTORY</button>
+  <div class="sidebar-summary">
+    <div class="sidebar-cal"><span class="sidebar-cal-num" id="sb-cal">0</span><span class="sidebar-cal-label">KCAL TODAY</span></div>
+    <div class="mini-bar-row"><div class="mini-bar-label"><span>PROTEIN</span><span id="sb-p">0g</span></div><div class="mini-bar-track"><div class="mini-bar-fill" id="sb-p-bar" style="background:var(--blue);width:0%"></div></div></div>
+    <div class="mini-bar-row"><div class="mini-bar-label"><span>CARBS</span><span id="sb-c">0g</span></div><div class="mini-bar-track"><div class="mini-bar-fill" id="sb-c-bar" style="background:var(--green);width:0%"></div></div></div>
+    <div class="mini-bar-row"><div class="mini-bar-label"><span>FAT</span><span id="sb-f">0g</span></div><div class="mini-bar-track"><div class="mini-bar-fill" id="sb-f-bar" style="background:var(--orange);width:0%"></div></div></div>
+  </div>
+</nav>
+<main id="main">
+  <!-- TODAY -->
+  <div id="tab-today" class="tab-panel active">
+    <div class="api-banner" id="api-banner">⚠ API KEY NOT SET — Open fuel-tracker.html and replace <strong>YOUR_API_KEY_HERE</strong> with your key from <a href="https://console.anthropic.com" target="_blank" style="color:var(--gold)">console.anthropic.com</a> to enable AI photo analysis.</div>
+    <div class="dash-grid">
+      <div class="ring-block">
+        <svg width="150" height="150" style="transform:rotate(-90deg);display:block">
+          <circle cx="75" cy="75" r="63" fill="none" stroke="#1c1c1c" stroke-width="11"/>
+          <circle id="ring-fill" cx="75" cy="75" r="63" fill="none" stroke="#e8c547" stroke-width="11" stroke-dasharray="395.84" stroke-dashoffset="395.84" stroke-linecap="round" style="transition:stroke-dashoffset .7s cubic-bezier(.34,1.56,.64,1)"/>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-num" id="ring-cal">0</div>
+          <div class="ring-label">KCAL</div>
+          <div class="ring-remain" id="ring-remain" style="color:var(--green)">0 left</div>
+        </div>
+      </div>
+      <div class="macro-grid">
+        <div><div class="macro-bar-labels"><span style="color:var(--blue)">PROTEIN</span><span id="bar-p-label" style="color:var(--muted)">0g/0g</span></div><div class="macro-bar-track"><div class="macro-bar-fill" id="bar-p" style="background:var(--blue);width:0%"></div></div></div>
+        <div><div class="macro-bar-labels"><span style="color:var(--green)">CARBS</span><span id="bar-c-label" style="color:var(--muted)">0g/0g</span></div><div class="macro-bar-track"><div class="macro-bar-fill" id="bar-c" style="background:var(--green);width:0%"></div></div></div>
+        <div><div class="macro-bar-labels"><span style="color:var(--orange)">FAT</span><span id="bar-f-label" style="color:var(--muted)">0g/0g</span></div><div class="macro-bar-track"><div class="macro-bar-fill" id="bar-f" style="background:var(--orange);width:0%"></div></div></div>
+        <div><div class="macro-bar-labels"><span style="color:var(--purple)">FIBER</span><span id="bar-fi-label" style="color:var(--muted)">0g/0g</span></div><div class="macro-bar-track"><div class="macro-bar-fill" id="bar-fi" style="background:var(--purple);width:0%"></div></div></div>
+      </div>
+    </div>
+    <div class="stat-cards">
+      <div class="stat-card"><div class="stat-val" id="stat-meals" style="color:var(--gold)">0</div><div class="stat-label">MEALS</div></div>
+      <div class="stat-card"><div class="stat-val" id="stat-protein" style="color:var(--blue)">0g</div><div class="stat-label">PROTEIN</div></div>
+      <div class="stat-card"><div class="stat-val" id="stat-remain" style="color:var(--green)">0</div><div class="stat-label">KCAL LEFT</div></div>
+      <div class="stat-card"><div class="stat-val" id="stat-water" style="color:var(--blue)">0/0</div><div class="stat-label">WATER</div></div>
+    </div>
+    <div class="water-section">
+      <span class="water-label">💧 WATER</span>
+      <div class="water-drops" id="water-drops"></div>
+      <span class="water-count" id="water-count">0/0 glasses</span>
+    </div>
+    <div class="section-title">MEALS</div>
+    <div class="meal-slots" id="meal-slots"></div>
+  </div>
+  <!-- SNAP -->
+  <div id="tab-snap" class="tab-panel">
+    <div class="page-head"><h1>Snap a Meal</h1><p>AI identifies food and calculates macros instantly from a photo</p></div>
+    <div class="section-title">ADD TO MEAL</div>
+    <div class="slot-pills" id="snap-slot-pills"></div>
+    <div class="snap-layout">
+      <div>
+        <div class="drop-zone" id="drop-zone" onclick="triggerFile()" ondragover="handleDragOver(event)" ondragleave="handleDragLeave()" ondrop="handleDrop(event)">
+          <div id="drop-content">
+            <div class="drop-icon">📷</div>
+            <div class="drop-text">CLICK TO UPLOAD<br>OR DRAG & DROP</div>
+            <div class="drop-sub">JPG, PNG, WEBP · Camera on mobile</div>
+          </div>
+          <img id="preview-img" style="display:none" alt="preview">
+          <button class="drop-remove" id="drop-remove" style="display:none" onclick="removePreview(event)">✕ Remove</button>
+        </div>
+        <input type="file" id="file-input" accept="image/*" capture="environment" style="display:none" onchange="handleFileSelect(event)">
+      </div>
+      <div class="snap-right">
+        <div class="error-block" id="error-block"></div>
+        <div class="analyzing-block" id="analyzing-block">
+          <div class="analyzing-text">IDENTIFYING FOODS<br>ESTIMATING PORTIONS<br>CALCULATING MACROS</div>
+          <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+        </div>
+        <button class="btn-analyze" id="btn-analyze" onclick="analyzeFood()" disabled>⚡ ANALYZE WITH AI</button>
+        <button class="btn-manual" onclick="openManual()">✏ ENTER MANUALLY</button>
+        <div class="snap-tips">
+          <div class="snap-tips-title">TIPS FOR BEST RESULTS</div>
+          <div class="snap-tip"><span class="snap-tip-icon">◆</span>Good lighting improves accuracy significantly</div>
+          <div class="snap-tip"><span class="snap-tip-icon">◆</span>Show the full plate — don't crop food out</div>
+          <div class="snap-tip"><span class="snap-tip-icon">◆</span>For packaged foods, show the nutrition label</div>
+          <div class="snap-tip"><span class="snap-tip-icon">◆</span>Edit the result after logging if needed</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- HISTORY -->
+  <div id="tab-history" class="tab-panel">
+    <div class="page-head"><h1>History</h1><p>Last 7 days of nutrition data</p></div>
+    <div class="history-grid">
+      <div class="history-card"><div class="history-card-title">7-DAY CALORIES</div><div class="bar-chart" id="history-bars"></div><div class="chart-legend">🟡 today &nbsp; 🟢 ≥90% goal &nbsp; ⬛ logged &nbsp; ░ empty</div></div>
+      <div class="history-card"><div class="history-card-title">7-DAY AVERAGES</div><div class="avg-grid" id="avg-grid"></div></div>
+    </div>
+    <div class="section-title">DAILY LOG</div>
+    <div class="day-rows" id="day-rows"></div>
+  </div>
+</main>
+</div>
+<nav id="mobile-nav">
+  <button class="mob-nav-item active" onclick="switchTab('today')" id="mob-today"><span class="mob-nav-icon">📋</span>TODAY</button>
+  <button class="mob-nav-item" onclick="switchTab('snap')" id="mob-snap"><span class="mob-nav-icon">📸</span>SNAP</button>
+  <button class="mob-nav-item" onclick="switchTab('history')" id="mob-history"><span class="mob-nav-icon">📊</span>HISTORY</button>
+</nav>
+<!-- Edit Modal -->
+<div class="overlay" id="edit-overlay" onclick="closeEdit()">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">EDIT ENTRY</div>
+    <div class="field-group"><div class="field-label">FOOD NAME</div><input class="field-input" id="edit-name" type="text"></div>
+    <div class="field-group"><div class="field-label">SERVING SIZE</div><input class="field-input" id="edit-serving" type="text"></div>
+    <div class="field-grid-2">
+      <div class="field-group"><div class="field-label">CALORIES (kcal)</div><input class="field-input" id="edit-calories" type="number" min="0"></div>
+      <div class="field-group"><div class="field-label">PROTEIN (g)</div><input class="field-input" id="edit-protein" type="number" min="0"></div>
+      <div class="field-group"><div class="field-label">CARBS (g)</div><input class="field-input" id="edit-carbs" type="number" min="0"></div>
+      <div class="field-group"><div class="field-label">FAT (g)</div><input class="field-input" id="edit-fat" type="number" min="0"></div>
+      <div class="field-group"><div class="field-label">FIBER (g)</div><input class="field-input" id="edit-fiber" type="number" min="0"></div>
+      <div class="field-group"><div class="field-label">SUGAR (g)</div><input class="field-input" id="edit-sugar" type="number" min="0"></div>
+    </div>
+    <div class="sheet-buttons"><button class="btn-cancel" onclick="closeEdit()">CANCEL</button><button class="btn-confirm" onclick="saveEdit()">SAVE CHANGES</button></div>
+  </div>
+</div>
+<!-- Manual Modal -->
+<div class="overlay" id="manual-overlay" onclick="closeManual()">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="manual-title">MANUAL ENTRY</div>
+    <div class="field-group"><div class="field-label">FOOD NAME *</div><input class="field-input" id="manual-name" type="text" placeholder="e.g. Dal Rice"></div>
+    <div class="field-group"><div class="field-label">SERVING SIZE</div><input class="field-input" id="manual-serving" type="text" placeholder="e.g. 1 plate (350g)"></div>
+    <div class="field-grid-2">
+      <div class="field-group"><div class="field-label">CALORIES (kcal) *</div><input class="field-input" id="manual-calories" type="number" min="0" placeholder="0"></div>
+      <div class="field-group"><div class="field-label">PROTEIN (g)</div><input class="field-input" id="manual-protein" type="number" min="0" placeholder="0"></div>
+      <div class="field-group"><div class="field-label">CARBS (g)</div><input class="field-input" id="manual-carbs" type="number" min="0" placeholder="0"></div>
+      <div class="field-group"><div class="field-label">FAT (g)</div><input class="field-input" id="manual-fat" type="number" min="0" placeholder="0"></div>
+      <div class="field-group"><div class="field-label">FIBER (g)</div><input class="field-input" id="manual-fiber" type="number" min="0" placeholder="0"></div>
+    </div>
+    <div class="sheet-buttons"><button class="btn-cancel" onclick="closeManual()">CANCEL</button><button class="btn-confirm" onclick="saveManual()">ADD FOOD</button></div>
+  </div>
+</div>
+<!-- Goals Modal -->
+<div class="overlay" id="goals-overlay" onclick="closeGoals()">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">DAILY GOALS</div>
+    <div style="font-family:var(--fm);font-size:9px;color:var(--dim);letter-spacing:1px;margin-bottom:14px">Pre-set to your lean bulk targets. Adjust as needed.</div>
+    <div class="goal-row"><span class="goal-row-label">Calories</span><span class="goal-row-unit">kcal</span><input class="goal-input" id="goal-calories" type="number" min="0"></div>
+    <div class="goal-row"><span class="goal-row-label">Protein</span><span class="goal-row-unit">g</span><input class="goal-input" id="goal-protein" type="number" min="0"></div>
+    <div class="goal-row"><span class="goal-row-label">Carbohydrates</span><span class="goal-row-unit">g</span><input class="goal-input" id="goal-carbs" type="number" min="0"></div>
+    <div class="goal-row"><span class="goal-row-label">Fat</span><span class="goal-row-unit">g</span><input class="goal-input" id="goal-fat" type="number" min="0"></div>
+    <div class="goal-row"><span class="goal-row-label">Fiber</span><span class="goal-row-unit">g</span><input class="goal-input" id="goal-fiber" type="number" min="0"></div>
+    <div class="goal-row"><span class="goal-row-label">Water</span><span class="goal-row-unit">glasses</span><input class="goal-input" id="goal-water" type="number" min="0"></div>
+    <div class="sheet-buttons"><button class="btn-cancel" onclick="closeGoals()">CANCEL</button><button class="btn-confirm" onclick="saveGoals()">SAVE GOALS</button></div>
+  </div>
+</div>
+<script>
+// ── CONFIG ── Replace with your Anthropic API key from https://console.anthropic.com
+const ANTHROPIC_API_KEY = 'YOUR_API_KEY_HERE';
+
+const MEAL_SLOTS=['Breakfast','Lunch','Dinner','Snacks'];
+const SLOT_ICONS={Breakfast:'🌅',Lunch:'☀️',Dinner:'🌙',Snacks:'🍎'};
+const DEFAULT_GOALS={calories:2950,protein:155,carbs:370,fat:80,fiber:35,water:8};
+const STORAGE_KEY='fuel_tracker_v3';
+const todayKey=()=>new Date().toISOString().slice(0,10);
+function loadState(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY))||{};}catch{return{};}}
+function saveStateToLS(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(STATE));}catch{}}
+let STATE=(()=>{const s=loadState();return{goals:s.goals||{...DEFAULT_GOALS},days:s.days||{},water:s.water||{}};})();
+let currentTab='today',snapSlot='Breakfast',manualSlot='Breakfast',editingMealId=null,previewDataUrl=null,previewBase64=null;
+function parseNum(text,patterns){for(const p of patterns){const m=text.match(p);if(m){const v=parseFloat(m[1]);if(!isNaN(v)&&v>=0)return Math.round(v);}}return null;}
+function parseAI(text){return{name:(text.match(/NAME:\s*(.+)/i)?.[1]||'Unknown Food').trim().slice(0,50),calories:parseNum(text,[/CALORIES:\s*(\d+)/i,/(\d+)\s*kcal/i])??0,protein:parseNum(text,[/PROTEIN:\s*([\d.]+)/i,/([\d.]+)g?\s*protein/i])??0,carbs:parseNum(text,[/CARBS:\s*([\d.]+)/i,/([\d.]+)g?\s*carb/i])??0,fat:parseNum(text,[/FAT:\s*([\d.]+)/i,/([\d.]+)g?\s*fat/i])??0,fiber:parseNum(text,[/FIBER:\s*([\d.]+)/i,/([\d.]+)g?\s*fiber/i])??0,sugar:parseNum(text,[/SUGAR:\s*([\d.]+)/i,/([\d.]+)g?\s*sugar/i])??0,sodium:parseNum(text,[/SODIUM:\s*([\d.]+)/i,/([\d.]+)\s*mg?\s*sodium/i])??0,serving:(text.match(/SERVING:\s*(.+)/i)?.[1]||'1 serving').trim(),notes:(text.match(/NOTES:\s*(.+)/i)?.[1]||'').trim()};}
+function sumMacros(meals){return meals.reduce((a,m)=>({calories:a.calories+(m.calories||0),protein:a.protein+(m.protein||0),carbs:a.carbs+(m.carbs||0),fat:a.fat+(m.fat||0),fiber:a.fiber+(m.fiber||0)}),{calories:0,protein:0,carbs:0,fat:0,fiber:0});}
+function switchTab(tab){currentTab=tab;document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));document.getElementById('tab-'+tab).classList.add('active');document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));const n=document.getElementById('nav-'+tab);if(n)n.classList.add('active');document.querySelectorAll('.mob-nav-item').forEach(i=>i.classList.remove('active'));const mn=document.getElementById('mob-'+tab);if(mn)mn.classList.add('active');if(tab==='history')renderHistory();}
+function renderAll(){
+  const today=todayKey(),meals=STATE.days[today]||[],water=STATE.water[today]||0,goals=STATE.goals,t=sumMacros(meals);
+  document.getElementById('topbar-date').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'}).toUpperCase();
+  const circ=2*Math.PI*63,pct=Math.min(t.calories/Math.max(goals.calories,1),1);
+  document.getElementById('ring-fill').style.strokeDashoffset=circ*(1-pct);
+  document.getElementById('ring-cal').textContent=t.calories;
+  const rem=goals.calories-t.calories,remEl=document.getElementById('ring-remain');
+  remEl.textContent=rem>=0?rem+' left':Math.abs(rem)+' over';remEl.style.color=rem>=0?'var(--green)':'var(--red)';
+  [['p',t.protein,goals.protein,'g'],['c',t.carbs,goals.carbs,'g'],['f',t.fat,goals.fat,'g'],['fi',t.fiber,goals.fiber,'g']].forEach(([k,v,g,u])=>{
+    const pct=Math.min((v/Math.max(g,1))*100,100),over=v>g;
+    const el=document.getElementById('bar-'+k),lbl=document.getElementById('bar-'+k+'-label');
+    if(el){el.style.width=pct+'%';if(over)el.style.background='var(--red)';}
+    if(lbl){lbl.textContent=v+u+'/'+g+u;lbl.style.color=over?'var(--red)':'var(--muted)';}
+  });
+  document.getElementById('stat-meals').textContent=meals.length;
+  document.getElementById('stat-protein').textContent=t.protein+'g';
+  const sr=document.getElementById('stat-remain');sr.textContent=rem>=0?rem:'-'+Math.abs(rem);sr.style.color=rem>=0?'var(--green)':'var(--red)';
+  document.getElementById('stat-water').textContent=water+'/'+goals.water;
+  const dropsEl=document.getElementById('water-drops');dropsEl.innerHTML='';
+  for(let i=0;i<goals.water;i++){const b=document.createElement('button');b.className='water-drop'+(i<water?' filled':'');b.textContent='💧';b.onclick=(()=>{const idx=i;return()=>{STATE.water[today]=idx<water?idx:idx+1;saveStateToLS();renderAll();};})();dropsEl.appendChild(b);}
+  document.getElementById('water-count').textContent=water+'/'+goals.water+' glasses';
+  document.getElementById('sb-cal').textContent=t.calories;
+  document.getElementById('sb-p').textContent=t.protein+'g';document.getElementById('sb-c').textContent=t.carbs+'g';document.getElementById('sb-f').textContent=t.fat+'g';
+  document.getElementById('sb-p-bar').style.width=Math.min((t.protein/Math.max(goals.protein,1))*100,100)+'%';
+  document.getElementById('sb-c-bar').style.width=Math.min((t.carbs/Math.max(goals.carbs,1))*100,100)+'%';
+  document.getElementById('sb-f-bar').style.width=Math.min((t.fat/Math.max(goals.fat,1))*100,100)+'%';
+  const slotsEl=document.getElementById('meal-slots');slotsEl.innerHTML='';
+  MEAL_SLOTS.forEach(slot=>{
+    const sm=meals.filter(m=>m.slot===slot),sc=sm.reduce((a,m)=>a+m.calories,0);
+    const d=document.createElement('div');
+    d.innerHTML=`<div class="meal-slot-header"><div class="meal-slot-title"><span>${SLOT_ICONS[slot]}</span><span>${slot.toUpperCase()}</span>${sc>0?'<span class="meal-slot-cals">'+sc+' kcal</span>':''}</div><button class="btn-add-meal" onclick="goSnapSlot('${slot}')">+ ADD</button></div>`+(sm.length===0?'<div class="meal-empty">EMPTY — CLICK + ADD TO LOG</div>':sm.map(m=>renderMealCard(m)).join(''));
+    slotsEl.appendChild(d);
+  });
+  if(ANTHROPIC_API_KEY==='YOUR_API_KEY_HERE')document.getElementById('api-banner').classList.add('visible');
+}
+function renderMealCard(m){
+  const extras=(m.sugar>0||m.sodium>0)?`<div class="meal-extras">Sugar: ${m.sugar}g &nbsp;·&nbsp; Sodium: ${m.sodium}mg</div>`:'';
+  const notes=m.notes?`<div class="meal-notes">${m.notes}</div>`:'';
+  const img=m.image?`<img class="meal-thumb" src="${m.image}" alt="meal">`:`<div class="meal-thumb-ph">🍽️</div>`;
+  return `<div class="meal-card" id="card-${m.id}"><div class="meal-card-header" onclick="toggleCard('${m.id}')">${img}<div class="meal-info"><div class="meal-name">${m.name}</div><div class="meal-meta">${m.serving} · ${m.time}</div></div><div class="meal-kcal"><div class="meal-kcal-num">${m.calories}</div><div class="meal-kcal-label">KCAL</div></div><div class="meal-chevron" id="chev-${m.id}">▼</div></div><div class="meal-card-body" id="body-${m.id}"><div class="macro-badges"><div class="macro-badge"><div class="macro-badge-val" style="color:var(--blue)">${m.protein}g</div><div class="macro-badge-label">PROTEIN</div></div><div class="macro-badge"><div class="macro-badge-val" style="color:var(--green)">${m.carbs}g</div><div class="macro-badge-label">CARBS</div></div><div class="macro-badge"><div class="macro-badge-val" style="color:var(--orange)">${m.fat}g</div><div class="macro-badge-label">FAT</div></div><div class="macro-badge"><div class="macro-badge-val" style="color:var(--purple)">${m.fiber}g</div><div class="macro-badge-label">FIBER</div></div></div>${extras}${notes}<div class="meal-actions"><button class="btn-meal-action btn-edit" onclick="openEdit('${m.id}')">EDIT</button><button class="btn-meal-action btn-delete" onclick="deleteMeal('${m.id}')">DELETE</button></div></div></div>`;
+}
+function toggleCard(id){document.getElementById('body-'+id).classList.toggle('open');document.getElementById('chev-'+id).classList.toggle('open');}
+function renderHistory(){
+  const today=todayKey(),goals=STATE.goals;
+  const last7=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));const key=d.toISOString().slice(0,10);return{key,label:d.toLocaleDateString('en-IN',{weekday:'short'}).slice(0,3),...sumMacros(STATE.days[key]||[])};});
+  const maxCal=Math.max(...last7.map(d=>d.calories),goals.calories,1);
+  const barsEl=document.getElementById('history-bars');barsEl.innerHTML='';
+  last7.forEach(d=>{const h=Math.max((d.calories/maxCal)*96,d.calories>0?3:0),isToday=d.key===today,met=d.calories>=goals.calories*0.9&&d.calories>0;const col=isToday?'var(--gold)':met?'var(--green)':d.calories>0?'#2a3020':'#141414';barsEl.innerHTML+=`<div class="bar-col"><div class="bar-val">${d.calories>0?d.calories:''}</div><div class="bar-wrap"><div class="bar-fill" style="height:${h}%;background:${col}"></div></div><div class="bar-day" style="color:${isToday?'var(--gold)':'var(--dim)'}">${d.label}</div></div>`;});
+  const active=last7.filter(d=>d.calories>0),avgEl=document.getElementById('avg-grid');
+  if(!active.length){avgEl.innerHTML='<div style="font-family:var(--fm);font-size:11px;color:var(--dim);grid-column:1/-1">No data yet — start logging!</div>';}
+  else{const avg=k=>Math.round(active.reduce((a,d)=>a+d[k],0)/active.length);avgEl.innerHTML=[['KCAL/DAY',avg('calories')+'','var(--gold)'],['PROTEIN',avg('protein')+'g','var(--blue)'],['CARBS',avg('carbs')+'g','var(--green)'],['FAT',avg('fat')+'g','var(--orange)']].map(([l,v,c])=>`<div class="avg-card"><div class="avg-val" style="color:${c}">${v}</div><div class="avg-label">${l}</div></div>`).join('');}
+  const rowsEl=document.getElementById('day-rows'),pastDays=last7.filter(d=>d.key!==today&&d.calories>0).reverse();
+  rowsEl.innerHTML=pastDays.length?pastDays.map(d=>`<div class="day-row"><span class="day-row-date">${new Date(d.key+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'})}</span><div class="day-row-macros"><span class="day-row-macro" style="color:var(--blue)">P ${d.protein}g</span><span class="day-row-macro" style="color:var(--green)">C ${d.carbs}g</span><span class="day-row-macro" style="color:var(--orange)">F ${d.fat}g</span></div><span class="day-row-cal">${d.calories} kcal</span></div>`).join(''):'<div style="font-family:var(--fm);font-size:11px;color:var(--dim)">No past days logged yet.</div>';
+}
+function triggerFile(){if(!previewDataUrl)document.getElementById('file-input').click();}
+function handleFileSelect(e){const f=e.target.files[0];if(f)loadImage(f);e.target.value='';}
+function handleDragOver(e){e.preventDefault();document.getElementById('drop-zone').classList.add('drag-over');}
+function handleDragLeave(){document.getElementById('drop-zone').classList.remove('drag-over');}
+function handleDrop(e){e.preventDefault();document.getElementById('drop-zone').classList.remove('drag-over');const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/'))loadImage(f);}
+function loadImage(file){const reader=new FileReader();reader.onload=ev=>{previewDataUrl=ev.target.result;previewBase64=ev.target.result.split(',')[1];const img=document.getElementById('preview-img');img.src=previewDataUrl;img.style.display='block';document.getElementById('drop-content').style.display='none';document.getElementById('drop-remove').style.display='block';document.getElementById('btn-analyze').disabled=false;hideError();};reader.readAsDataURL(file);}
+function removePreview(e){if(e)e.stopPropagation();previewDataUrl=null;previewBase64=null;document.getElementById('preview-img').style.display='none';document.getElementById('drop-content').style.display='';document.getElementById('drop-remove').style.display='none';document.getElementById('btn-analyze').disabled=true;hideError();}
+function showError(msg){const el=document.getElementById('error-block');el.textContent='⚠ '+msg;el.classList.add('visible');}
+function hideError(){document.getElementById('error-block').classList.remove('visible');}
+async function analyzeFood(){
+  if(!previewBase64)return;
+  if(ANTHROPIC_API_KEY==='YOUR_API_KEY_HERE'){showError('API key not set. Open fuel-tracker.html in a text editor and replace YOUR_API_KEY_HERE with your key from console.anthropic.com');return;}
+  document.getElementById('btn-analyze').disabled=true;document.getElementById('analyzing-block').classList.add('visible');hideError();
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':ANTHROPIC_API_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:previewBase64}},{type:'text',text:`You are a certified nutritionist. Analyze this food image carefully. Respond ONLY in this exact format — no markdown, no extra text:\nNAME: [concise meal name, max 5 words]\nSERVING: [estimated serving size, e.g. "1 bowl ~350g"]\nCALORIES: [integer]\nPROTEIN: [integer]g\nCARBS: [integer]g\nFAT: [integer]g\nFIBER: [integer]g\nSUGAR: [integer]g\nSODIUM: [integer]mg\nNOTES: [one practical sentence for someone lean bulking at ~71kg]\n\nBe realistic for Indian home-cooked or restaurant food. Account for cooking oil. Slightly overestimate if uncertain.`}]}]})});
+    const data=await res.json();
+    if(data.error)throw new Error(data.error.message);
+    const text=data.content?.[0]?.text||'',parsed=parseAI(text);
+    if(!parsed.calories)throw new Error('Could not extract nutrition data. Try a clearer, well-lit photo.');
+    const today=todayKey(),meal={id:Date.now().toString(),slot:snapSlot,image:previewDataUrl,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),...parsed};
+    if(!STATE.days[today])STATE.days[today]=[];STATE.days[today].unshift(meal);saveStateToLS();renderAll();removePreview(null);switchTab('today');
+  }catch(e){showError(e.message||'Analysis failed. Please try again.');document.getElementById('btn-analyze').disabled=false;}
+  document.getElementById('analyzing-block').classList.remove('visible');
+}
+function deleteMeal(id){const today=todayKey();STATE.days[today]=(STATE.days[today]||[]).filter(m=>m.id!==id);saveStateToLS();renderAll();}
+function openEdit(id){const today=todayKey(),meal=(STATE.days[today]||[]).find(m=>m.id===id);if(!meal)return;editingMealId=id;['name','serving','calories','protein','carbs','fat','fiber','sugar'].forEach(k=>document.getElementById('edit-'+k).value=meal[k]||'');document.getElementById('edit-overlay').classList.add('open');}
+function closeEdit(){document.getElementById('edit-overlay').classList.remove('open');editingMealId=null;}
+function saveEdit(){if(!editingMealId)return;const today=todayKey();STATE.days[today]=(STATE.days[today]||[]).map(m=>m.id!==editingMealId?m:{...m,name:document.getElementById('edit-name').value,serving:document.getElementById('edit-serving').value,calories:+document.getElementById('edit-calories').value||0,protein:+document.getElementById('edit-protein').value||0,carbs:+document.getElementById('edit-carbs').value||0,fat:+document.getElementById('edit-fat').value||0,fiber:+document.getElementById('edit-fiber').value||0,sugar:+document.getElementById('edit-sugar').value||0});saveStateToLS();renderAll();closeEdit();}
+function openManual(){manualSlot=snapSlot;document.getElementById('manual-title').textContent='MANUAL ENTRY · '+snapSlot.toUpperCase();['name','serving','calories','protein','carbs','fat','fiber'].forEach(k=>document.getElementById('manual-'+k).value=k==='serving'?'1 serving':'');document.getElementById('manual-overlay').classList.add('open');}
+function closeManual(){document.getElementById('manual-overlay').classList.remove('open');}
+function saveManual(){const name=document.getElementById('manual-name').value.trim(),cal=+document.getElementById('manual-calories').value;if(!name||!cal)return;const today=todayKey(),meal={id:Date.now().toString(),slot:manualSlot,image:null,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),name,serving:document.getElementById('manual-serving').value||'1 serving',calories:cal,protein:+document.getElementById('manual-protein').value||0,carbs:+document.getElementById('manual-carbs').value||0,fat:+document.getElementById('manual-fat').value||0,fiber:+document.getElementById('manual-fiber').value||0,sugar:0,sodium:0,notes:'Manually entered'};if(!STATE.days[today])STATE.days[today]=[];STATE.days[today].unshift(meal);saveStateToLS();renderAll();closeManual();switchTab('today');}
+function openGoals(){Object.keys(DEFAULT_GOALS).forEach(k=>document.getElementById('goal-'+k).value=STATE.goals[k]);document.getElementById('goals-overlay').classList.add('open');}
+function closeGoals(){document.getElementById('goals-overlay').classList.remove('open');}
+function saveGoals(){Object.keys(DEFAULT_GOALS).forEach(k=>STATE.goals[k]=+document.getElementById('goal-'+k).value||DEFAULT_GOALS[k]);saveStateToLS();renderAll();closeGoals();}
+function renderSnapPills(){const el=document.getElementById('snap-slot-pills');el.innerHTML=MEAL_SLOTS.map(s=>`<button class="slot-pill${s===snapSlot?' active':''}" onclick="setSnapSlot('${s}')">${SLOT_ICONS[s]} ${s}</button>`).join('');}
+function setSnapSlot(slot){snapSlot=slot;renderSnapPills();}
+function goSnapSlot(slot){snapSlot=slot;switchTab('snap');renderSnapPills();}
+renderAll();renderSnapPills();
+</script>
+</body>
+</html>
